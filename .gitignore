@@ -22,3 +22,6 @@ Thumbs.db
 
 # Next.js generated
 next-env.d.ts
+
+# Guest data (names/emails): never commit
+supabase/seed.sql

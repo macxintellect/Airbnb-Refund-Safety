@@ -26,8 +26,8 @@ async function Bookings() {
   // RLS returns only rows where guest_user_email matches the signed-in email.
   const { data: bookings, error } = await supabase
     .from('bookings')
-    .select('id, guest_user_email, starts_at, notes, created_at')
-    .order('starts_at', { ascending: true })
+    .select('booking_id, listing_title, check_in, check_out, total_paid, booking_status')
+    .order('check_in', { ascending: true })
 
   return (
     <>
@@ -36,8 +36,8 @@ async function Bookings() {
       {bookings?.length === 0 && <p>No bookings yet.</p>}
       <ul>
         {bookings?.map((b) => (
-          <li key={b.id}>
-            {new Date(b.starts_at).toLocaleString()} — {b.notes ?? 'No notes'}
+          <li key={b.booking_id}>
+            {b.listing_title}: {b.check_in} to {b.check_out} (${b.total_paid}, {b.booking_status})
           </li>
         ))}
       </ul>
