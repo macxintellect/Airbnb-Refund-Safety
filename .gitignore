@@ -19,3 +19,6 @@ Thumbs.db
 # Misc
 .vercel/
 *.tsbuildinfo
+
+# Next.js generated
+next-env.d.ts
