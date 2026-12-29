@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "refund:test": "node --test src/lib/refunds/check.test.ts",
+    "refund:run": "node scripts/run-refund-check.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

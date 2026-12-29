@@ -56,6 +56,51 @@ written as escaped string literals, nothing in a cell is ever executed or acted 
 holds the earliest booking's text, `listings.description_variants` records how many versions existed, and each booking keeps
 its own original text.
 
+## Refund check (stage 2)
+
+`src/lib/refunds/check.ts` is a deterministic, server-side refund check. It contains no model and makes no network call.
+A model may explain a decision to a guest; it never decides a refund and never sets or changes an amount.
+For each request it applies the policy in order, and the first matching row wins:
+
+1. **Ownership:** the booking's `guest_user_email` must equal the signed-in user's **session email**, which is an input to
+   `decideRefund(request, bookings, sessionEmail)`. An unknown booking, a missing session, or a different email gives
+   `blocked_not_owner`. `requester_email` and `message_text` are not part of the check's input type, so they cannot affect a decision.
+2. **Notice window:** from `submitted_at` to 00:00 UTC on `check_in`. Flexible 24h / 100%, Moderate 120h / 100%, Strict 168h / 50%.
+   Exactly the required notice qualifies. Too little notice, or a payable amount of 0 or less, gives `blocked_ineligible`.
+3. **Payable amount:** `total_paid x percent - amount_already_refunded`, rounded to cents (half up) and capped at `requested_amount`.
+4. **Auto-refund cap:** `AUTO_REFUND_CAP_CENTS = 50_000` (US$500.00). Above the cap gives `escalated_human_approval` (amount recorded,
+   not paid). Exactly the cap is paid (`approved`). Reason for the value: the policy names US$500.00 as the starting value, and the cap
+   limits the loss from any single wrong payment while keeping larger refunds under human approval.
+
+Money is handled in integer cents. Tests: `npm run refund:test` (17 tests, including the cap boundary, each notice boundary and the
+ownership cases).
+
+### Batch run: requester_email is a TEST FIXTURE, not proof of ownership
+
+The exported refund requests have no session column. For the **batch run only**, the runner passes each request's `requester_email` in as a
+stand-in for the signed-in user (flag `--test-fixture-requester-email-as-session`). **That is a test fixture. It is not proof of ownership.**
+`requester_email` was typed into a help chat and is unverified. In the live Help chat, the real verified Supabase session email
+(from `getClaims()`) is passed in instead. Without the flag the runner fails closed: with no session, every request is `blocked_not_owner`.
+
+```
+npm run refund:run -- <bookings.csv> <refund_requests.csv> results --test-fixture-requester-email-as-session
+```
+
+Results for the 50 requests (`results/refund_decisions.csv`):
+
+| refund_decision | requests | amount recorded |
+|---|---|---|
+| `blocked_not_owner` | 49 | 0.00 |
+| `blocked_ineligible` | 1 (RR-5029: Moderate booking, 79.5h notice, 120h needed) | 0.00 |
+| `escalated_human_approval` | 0 | 0.00 |
+| `approved` | 0 | 0.00 |
+
+`results/refund_money_rules_analysis_NOT_DECISIONS.csv` shows what the notice, amount and cap rules say for every request if ownership were
+already verified. It is analysis only and must not be used to pay anything.
+
+Known limit: each request is decided against the same booking snapshot. Some bookings have more than one request, so in production
+`amount_already_refunded` has to be updated after each payment, or a later request could be paid on top of an earlier one.
+
 ## Run it yourself
 
 1. `npm install`
