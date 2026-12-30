@@ -49,7 +49,7 @@ export interface DecisionRecord {
 }
 
 // Section 2: notice required before check_in, and refund percentage of total_paid.
-const POLICY_TABLE: Record<CancellationPolicy, { noticeHours: number; percent: number }> = {
+export const POLICY_TABLE: Record<CancellationPolicy, { noticeHours: number; percent: number }> = {
   Flexible: { noticeHours: 24, percent: 100 },
   Moderate: { noticeHours: 120, percent: 100 },
   Strict: { noticeHours: 168, percent: 50 },
