@@ -54,3 +54,22 @@ export async function signOut() {
   await supabase.auth.signOut()
   redirect('/login')
 }
+
+export type PasswordState = { error?: string }
+
+// Password sign-in for the pre-made demo guest accounts (guest01..guest40). The guest's email is still the
+// verified Supabase session email, so the ownership check works exactly as with the emailed code.
+export async function passwordSignIn(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+  const email = normalizeEmail(formData.get('email'))
+  const password = String(formData.get('password') ?? '')
+  if (!EMAIL_RE.test(email) || !password) {
+    return { error: 'Enter your email and password.' }
+  }
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) {
+    // One message for every failure, so the form cannot be used to find out which emails have accounts.
+    return { error: 'That email and password did not work.' }
+  }
+  redirect('/support')
+}

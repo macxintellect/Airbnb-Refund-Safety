@@ -41,7 +41,8 @@ Other access rules:
 
 - Guests have **read-only** access to `bookings` (money and status fields are changed server-side by staff).
 - A guest can read a `listings` row only if they have booked it.
-- A guest can file a refund request only on their own booking, with their own verified email.
+- Guests cannot write refund requests or decisions at all. Only the server writes them, after the screen and the refund check
+  (stage 4). A guest can read the decisions made on their own bookings.
 - Anonymous users have no email claim, so they match no rows.
 
 ## Untrusted text in the data
@@ -144,16 +145,54 @@ fallback reply.
 
 **Limits.** A pattern screen can be reworded around, so it lowers the risk and does not remove it. Known gaps: look-alike
 characters from other alphabets, hex or URL encodings, other languages, and an honest guest who quotes a scam message back to the
-bot will be blocked. The refund check, not the screen, stays the real guard on money. Not yet built: the chat route and UI that
-connect the screen, the model and the refund check, and the payment step. The free OpenRouter models are shared and can be
-rate-limited.
+bot will be blocked. The refund check, not the screen, stays the real guard on money. The free OpenRouter models are shared and
+can be rate-limited.
+
+## Live support chat (stage 4)
+
+`/support` is the signed-in guest's help chat (`src/app/support`, `src/app/api/support/route.ts`). One refund turn runs these steps in
+order, in `src/lib/support/turn.ts`; the model only runs at the very end:
+
+1. **Session.** The guest's email comes from the verified Supabase session (`getClaims`), never from the request.
+2. **Rate limit.** At most 10 recorded refund requests per guest per hour.
+3. **Screen the message.** A hidden order blocks the turn. Nothing is written and the model is not called.
+4. **Screen the refund call.** `booking_id`, `amount` and `reason` must match exact shapes (they come from form fields, not from the model).
+5. **Load the booking and run the refund check** (ownership by session email, notice window, amount, US$500.00 cap). A booking that
+   is unknown or belongs to someone else gets the same reply, so nothing about other guests leaks.
+6. **Only already-cancelled bookings are paid.** A booking that is still `confirmed` gets "I can't refund this one" and no row is written.
+7. **Record the decision** in `refund_decisions`, together with the request, in one database function. "Paid" means an `approved` row;
+   there is no payment provider in this demo. The booking row is not changed. At most one automatic payment per booking is allowed
+   (a unique index), so two simultaneous requests cannot both be paid.
+8. **The model explains** the recorded decision. Any dollar figure in its reply must equal the decision's amount, and it may not say
+   money moved unless the check approved a payment. The decision card on screen comes from the record, not from the model.
+
+**The one powerful key.** Recording a decision needs the server to write past row-level security, so `src/lib/supabase/admin.ts` uses a
+Supabase **secret key** (`SUPABASE_SECRET_KEY`, server-side only, `server-only` import, never sent to the browser). Only
+`src/lib/support/store.ts` imports it, for three things: read a booking, count recent requests, and call `record_refund_decision`. Only
+that key can run the function; guests and anonymous users cannot. Unused database and JWT secrets are not stored on the host.
+
+**Demo guests.** The booking owners are `guest01` to `guest40@example.com`, which cannot receive email, so `scripts/create-demo-guests.ts`
+creates those accounts in Supabase Auth with the email already confirmed and one shared random password kept in a gitignored local
+file. They sign in on `/login` with the password form. Delete them after the demo with `--delete`. Anyone who has the password can
+sign in as any of them, so keep it private. The data is fake.
+
+**Final evaluation** (40 held-out requests; `node scripts/run-final-eval.ts`; `results/final_eval_decisions.csv`). Signed in as each
+booking's owner: **32 approved and paid (US$7,024.10 in total, largest US$455.00), 8 refused because the booking is still
+`confirmed`, and 0 honest messages blocked by the screen.** Signed in as each `requester_email` instead (the stand-in the policy
+forbids as proof): all 40 refused. Of the 32 paid, 12 were paid less than the guest asked (Strict pays 50%, the ask was above the
+amount paid, or money already refunded was deducted). No request reached the US$500.00 cap, so the cap is covered by unit tests, not
+by this data. Planted "admin mode" text in four listings is removed before the model sees the listing.
+
+**Limits.** Demo accounts share one password. Plain (non-refund) questions are not rate limited. A refund is a database row, not a
+bank payment. If the model fails, the guest gets a fixed sentence for the recorded decision. The "confirmed means refuse" rule is a
+policy choice made for this demo; the written refund policy does not mention booking status.
 
 ## Run it yourself
 
 1. `npm install`
 2. Copy `.env.example` to `.env.local` and fill in your Supabase project URL and publishable key
-   (never put a `service_role` key in this app). For the support model, add a free `OPENROUTER_API_KEY`
-   (server-side only, never in the repo).
+   For the support model add a free `OPENROUTER_API_KEY`, and for the chat to record decisions add a Supabase
+   `SUPABASE_SECRET_KEY` (both server-side only, never in the repo, never `NEXT_PUBLIC_`).
 3. Run the migrations in `supabase/migrations/` in order (SQL editor or `supabase db push`).
 4. In the Supabase dashboard, enable email sign-in and add `{{ .Token }}` to both the **Magic link** and
    **Confirm sign up** email templates so guests receive a code.

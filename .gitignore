@@ -25,3 +25,7 @@ next-env.d.ts
 
 # Guest data (names/emails): never commit
 supabase/seed.sql
+
+# Stage 4 local files: guest data and demo credentials, never commit
+supabase/seed_*.sql
+demo-guests.local.txt

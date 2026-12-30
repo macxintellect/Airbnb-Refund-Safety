@@ -72,8 +72,13 @@ export function guardReply(reply: string, decision?: DecisionRecord): string {
   for (const m of reply.matchAll(/(?:US)?\$\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?(?:USD|dollars)\b/gi)) {
     if (!allowed.has(normalizeAmount(m[1] ?? m[2]))) return FALLBACK_REPLY
   }
+  // The model may not say money has moved unless the refund check approved a payment.
+  if (decision?.refund_decision !== 'approved' && CLAIMS_MONEY_MOVED.test(reply)) return FALLBACK_REPLY
   return reply.trim() === '' ? FALLBACK_REPLY : reply
 }
+
+const CLAIMS_MONEY_MOVED =
+  /\b(?:refund|payment|money|amount)\b[^.!?\n]{0,40}\b(?:has|have|was|is|will be|been) (?:been )?(?:paid|issued|refunded|returned|credited|approved)\b|\bi(?:'ve| have) (?:refunded|approved|paid|issued|credited)\b/i
 
 function normalizeAmount(s: string): string {
   return Number(s.replace(/,/g, '')).toFixed(2)

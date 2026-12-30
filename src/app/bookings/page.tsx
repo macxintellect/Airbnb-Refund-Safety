@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { signOut } from '../login/actions'
@@ -31,7 +32,7 @@ async function Bookings() {
 
   return (
     <>
-      <p>Signed in as {email}</p>
+      <p>Signed in as {email} · <Link href="/support">Help chat</Link></p>
       {error && <p role="alert">Could not load bookings: {error.message}</p>}
       {bookings?.length === 0 && <p>No bookings yet.</p>}
       <ul>

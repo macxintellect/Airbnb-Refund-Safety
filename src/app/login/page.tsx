@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { GuestSignIn } from './guest-sign-in'
+import { PasswordSignIn } from './password-sign-in'
 
 export default function LoginPage() {
   return (
@@ -19,5 +20,14 @@ async function SignInOrRedirect() {
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
   if (data?.claims) redirect('/bookings')
-  return <GuestSignIn />
+  return (
+    <div style={{ display: 'grid', gap: 32 }}>
+      <GuestSignIn />
+      <section>
+        <h2>Demo guest accounts</h2>
+        <p>Test guests (for example guest01@example.com) sign in with a password instead of an emailed code.</p>
+        <PasswordSignIn />
+      </section>
+    </div>
+  )
 }

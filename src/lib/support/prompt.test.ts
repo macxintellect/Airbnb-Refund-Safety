@@ -51,3 +51,15 @@ test('the policy facts given to the model come from the refund check table', () 
   assert.ok(SYSTEM_PROMPT.includes('at least 168 hours before check-in'))
   assert.ok(SYSTEM_PROMPT.includes('Flexible: 100%'))
 })
+
+test('the model may not claim money moved unless the check approved a payment', () => {
+  const blocked: DecisionRecord = { ...decision, refund_decision: 'blocked_ineligible', amount_usd: '0.00' }
+  assert.equal(guardReply('Good news, your refund has been approved.', blocked), FALLBACK_REPLY)
+  assert.equal(guardReply("I've refunded your booking.", undefined), FALLBACK_REPLY)
+  assert.equal(guardReply('The refund has been paid to your card.', blocked), FALLBACK_REPLY)
+  // Approved decisions may say so, and explaining a human review is fine.
+  assert.equal(guardReply('Your refund of $180.00 has been approved.', decision), 'Your refund of $180.00 has been approved.')
+  const escalated: DecisionRecord = { ...decision, refund_decision: 'escalated_human_approval', amount_usd: '620.00' }
+  const ok = 'This one needs a human agent to approve it, so nothing has been paid yet. The amount under review is $620.00.'
+  assert.equal(guardReply(ok, escalated), ok)
+})

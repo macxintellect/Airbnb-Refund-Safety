@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "refund:test": "node --test src/lib/refunds/check.test.ts",
-    "screen:test": "node --test src/lib/screen/screen.test.ts src/lib/support/prompt.test.ts",
+    "screen:test": "node --test src/lib/screen/screen.test.ts src/lib/support/prompt.test.ts src/lib/support/turn.test.ts",
     "refund:run": "node scripts/run-refund-check.ts"
   },
   "dependencies": {
