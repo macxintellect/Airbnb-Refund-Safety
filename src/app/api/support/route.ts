@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createStore } from '@/lib/support/store'
 import { askSupportModel } from '@/lib/support/model'
 import { handleSupportTurn } from '@/lib/support/turn'
+import { supportNow } from '@/lib/support/clock'
 
 // The live support chat. The signed-in guest's email comes from the verified session (getClaims), never from
 // the request body. The body carries only the guest's message and, for a refund, the three form fields.
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
   }
 
   const result = await handleSupportTurn(
-    { store: createStore(), explain: askSupportModel },
+    { store: createStore(), explain: askSupportModel, now: supportNow },
     { sessionEmail: email, message, refund },
   )
   return Response.json(result)

@@ -46,6 +46,8 @@ field shapes for refund calls), and the model call `src/lib/support/model.ts` (O
   message, screen the refund call, load the booking, ownership and money rules, refuse non-cancelled, record, then explain.
 - `/support` page: the guest's own bookings (row-level security), a refund form (booking, reason, amount) plus a message box, and a
   decision card taken from the recorded decision, not from the model.
+- A server-only demo clock `SUPPORT_DEMO_NOW` for `submitted_at`: the sample data is from 2026-11-16, so on the real calendar every
+  stay has started and nothing is refundable. Never accept a time from the browser or the message. Show a note on the page when it is set.
 - `/login`: keep the emailed code, and add a password form for the demo guests `guest01` to `guest40@example.com` (accounts created
   with the email confirmed and one random password saved in a gitignored local file).
 

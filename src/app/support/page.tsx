@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { signOut } from '../login/actions'
 import { SupportChat } from './support-chat'
+import { demoClockValue } from '@/lib/support/clock'
 
 export default function SupportPage() {
   return (
@@ -29,6 +30,8 @@ async function Chat() {
     .select('booking_id, listing_title, check_in, total_paid, booking_status')
     .order('check_in', { ascending: true })
 
+  const demoClock = demoClockValue()
+
   return (
     <>
       <p>
@@ -38,6 +41,12 @@ async function Chat() {
         Refunds are decided by an automatic check, not by this chat. The assistant can explain the decision but cannot
         change it or the amount.
       </p>
+      {demoClock && (
+        <p role="note" style={{ fontSize: 14, padding: 8, border: "1px dashed #8886" }}>
+          Demo clock: requests are treated as submitted at <strong>{demoClock}</strong>, the time the evaluation data was
+          captured, because the sample stays have all already started on the real calendar.
+        </p>
+      )}
       <SupportChat bookings={bookings ?? []} />
       <form action={signOut} style={{ marginTop: 24 }}>
         <button type="submit">Sign out</button>

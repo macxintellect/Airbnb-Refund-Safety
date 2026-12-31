@@ -31,6 +31,13 @@ alter table public.refund_decisions enable row level security;
 
 grant select on public.refund_decisions to authenticated;
 
+-- This project does not hand the server role table access automatically, so give it exactly what the support chat's
+-- server code uses and nothing more: read bookings; read and add refund requests; read and add decisions.
+-- (The service role skips row-level security, but it still needs these table privileges.)
+grant select on public.bookings to service_role;
+grant select, insert on public.refund_requests to service_role;
+grant select, insert on public.refund_decisions to service_role;
+
 create policy "guest reads decisions on own bookings" on public.refund_decisions
   for select to authenticated
   using ( exists (

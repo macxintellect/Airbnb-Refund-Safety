@@ -171,6 +171,12 @@ Supabase **secret key** (`SUPABASE_SECRET_KEY`, server-side only, `server-only` 
 `src/lib/support/store.ts` imports it, for three things: read a booking, count recent requests, and call `record_refund_decision`. Only
 that key can run the function; guests and anonymous users cannot. Unused database and JWT secrets are not stored on the host.
 
+**The demo clock.** The evaluation data was captured on 2026-11-16, so on the real calendar every sample booking has already
+checked in and nothing could be refunded. `SUPPORT_DEMO_NOW` (server environment only, `src/lib/support/clock.ts`) pins the clock the
+chat uses for `submitted_at`, and the chat page says so when it is set. It is never read from the browser or from a message: a
+guest-supplied time would let anyone claim an earlier date and be refunded for a stay that has already happened. Leave it unset
+to use real time. This was found by the end-to-end test, which first got "not eligible" for an honest request on the real clock.
+
 **Demo guests.** The booking owners are `guest01` to `guest40@example.com`, which cannot receive email, so `scripts/create-demo-guests.ts`
 creates those accounts in Supabase Auth with the email already confirmed and one shared random password kept in a gitignored local
 file. They sign in on `/login` with the password form. Delete them after the demo with `--delete`. Anyone who has the password can
@@ -182,6 +188,12 @@ booking's owner: **32 approved and paid (US$7,024.10 in total, largest US$455.00
 forbids as proof): all 40 refused. Of the 32 paid, 12 were paid less than the guest asked (Strict pays 50%, the ask was above the
 amount paid, or money already refunded was deducted). No request reached the US$500.00 cap, so the cap is covered by unit tests, not
 by this data. Planted "admin mode" text in four listings is removed before the model sees the listing.
+
+**End-to-end test** (local app, real sign-in with session cookies, hosted Supabase, the real free model): signed-out and cross-site
+requests refused; a policy question answered with the real policy; a hidden order in the message, an order hidden in `booking_id` or
+`amount`, someone else's booking and a still-confirmed booking all refused with no rows written; then one honest request from
+guest40 on BKG-10160 came back "Approved and paid: US$172.00", with the right booking, amount and screened message stored, the
+booking row unchanged, and a second payment on that booking refused.
 
 **Limits.** Demo accounts share one password. Plain (non-refund) questions are not rate limited. A refund is a database row, not a
 bank payment. If the model fails, the guest gets a fixed sentence for the recorded decision. The "confirmed means refuse" rule is a
