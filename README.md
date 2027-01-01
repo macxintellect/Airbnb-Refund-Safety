@@ -6,6 +6,8 @@ A small Next.js + Supabase app for guest sign-in and booking/refund data, built 
 > Independent demo project. It is not affiliated with or endorsed by Airbnb. The data is sample data
 > (guest addresses are `@example.com`).
 
+**Live demo:** https://airbnb-refund-safety.vercel.app (sign in as a demo guest at `/login`, then open the help chat at `/support`).
+
 ## What it does
 
 - **Guest sign-in by email code (OTP).** A guest enters an email, receives a one-time code, and gets a real session
