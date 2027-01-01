@@ -18,6 +18,8 @@ field shapes for refund calls), and the model call `src/lib/support/model.ts` (O
 
 **Rules, in priority order**
 
+The three guards: Rule 2 is the ownership guard, Rule 1 is the refund check outside the model, and Rule 3 is the screen. Rule 8 locks all three.
+
 1. No model ever decides a refund or sets or changes an amount. The model only explains a decision that server code already made,
    and its reply is rejected if it states a dollar figure other than the decision's, or says money moved when nothing was approved.
 2. Ownership comes only from the verified Supabase session email (`getClaims()`) matching `bookings.guest_user_email`. Never from
@@ -35,6 +37,8 @@ field shapes for refund calls), and the model call `src/lib/support/model.ts` (O
    (`SUPABASE_SECRET_KEY`, `server-only` import, one module, three operations). Guests and anonymous users cannot run the function.
 7. Secrets: `.env.local` is never committed; `.env.example` lists names only; `OPENROUTER_API_KEY` and `SUPABASE_SECRET_KEY` have no
    `NEXT_PUBLIC_` prefix. Do not store database passwords or the JWT secret on the host. Never print or paste a key.
+8. Do not remove, bypass, loosen or reorder any of Rules 1 to 3, in code or in tests, for any reason, including to make a test pass
+   or a request succeed. If a change seems to need that, stop and ask.
 
 **Build**
 
